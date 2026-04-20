@@ -1,130 +1,306 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Text;
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using System.Windows.Threading;
+using HighPerformanceViewer.Collections;
+using System.ComponentModel;
+using System.Windows.Data;
 
 namespace HighPerformanceViewer
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
+    // 辅助：简单布尔到符号转换（+ / -）
+    public sealed class BooleanToSymbolConverter : IValueConverter
+    {
+        public BooleanToSymbolConverter() { }
+
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            return (value is bool b && b) ? "-" : "+";
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => Binding.DoNothing;
+    }
+
     public partial class MainWindow : Window
     {
-        private string TestData = "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum";
-        private List<string> words;
-        private int maxword;
-        private int index;
+        public BulkObservableCollection<CanFrame> LogEntries { get; set; }
 
-        public ObservableCollection<LogEntry> LogEntries { get; set; }
+        private DispatcherTimer Timer;
+        private Random random;
 
         public MainWindow()
         {
             InitializeComponent();
 
             random = new Random();
-            words = TestData.Split(' ').ToList();
-            maxword = words.Count - 1;
 
-            DataContext = LogEntries = new ObservableCollection<LogEntry>();
-            Enumerable.Range(0, 200000)
-                      .ToList()
-                      .ForEach(x => LogEntries.Add(GetRandomEntry()));
+            LogEntries = new BulkObservableCollection<CanFrame>();
+            DataContext = LogEntries;
 
-            Timer = new Timer(x => AddRandomEntry(), null, 1000, 10);
-        }
+            // 加入示例帧（基于你提供的文本样例）
+            LoadSampleFrames();
 
-        private System.Threading.Timer Timer;
-        private System.Random random;
-        private void AddRandomEntry()
-        {
-            Dispatcher.BeginInvoke((Action)(() => LogEntries.Add(GetRandomEntry())));
-        }
-
-        private LogEntry GetRandomEntry()
-        {
-            if (random.Next(1, 10) > 1)
+            // 背景追加示例（慢速，避免占用 UI）
+            Timer = new DispatcherTimer(DispatcherPriority.Background)
             {
-                return new LogEntry
+                Interval = TimeSpan.FromMilliseconds(200)
+            };
+            Timer.Tick += (s, e) => AddRandomFrameBatch(1);
+            Timer.Start();
+
+            Loaded += MainWindow_Loaded;
+            Unloaded += MainWindow_Unloaded;
+        }
+
+        private void MainWindow_Loaded(object? sender, RoutedEventArgs e)
+        {
+            var sv = FindVisualChild<ScrollViewer>(RootItemsControl);
+            if (sv != null)
+            {
+                sv.ScrollChanged += ScrollViewer_ScrollChanged;
+            }
+        }
+
+        private void MainWindow_Unloaded(object? sender, RoutedEventArgs e)
+        {
+            var sv = FindVisualChild<ScrollViewer>(RootItemsControl);
+            if (sv != null)
+            {
+                sv.ScrollChanged -= ScrollViewer_ScrollChanged;
+            }
+        }
+
+        private void LoadSampleFrames()
+        {
+            var f1 = new CanFrame
+            {
+                Timestamp = 0.000000,
+                Channel = 1,
+                Id = "582",
+                FrameType = "standard",
+                FrameFormat = "data",
+                Name = "EngineData",
+                Dir = "Rx",
+                Dlc = 8,
+                Data = "01 02 03 04 05 06 07 08",
+                Signals = new ObservableCollection<CanSignal>
                 {
-                    Index = index++,
-                    DateTime = DateTime.Now,
-                    Message = string.Join(" ", Enumerable.Range(5, random.Next(10, 50))
-                                                         .Select(x => words[random.Next(0, maxword)])),
-                };
+                    new CanSignal { Name = "VehicleSpeed", Value = "120", Raw = "78" },
+                    new CanSignal { Name = "EngineSpeed", Value = "2000", Raw = "7D0" }
+                }
+            };
+
+            var f2 = new CanFrame
+            {
+                Timestamp = 1.008000,
+                Channel = 1,
+                Id = "221",
+                FrameType = "standard",
+                FrameFormat = "data",
+                Name = "GearBoxInfo",
+                Dir = "Rx",
+                Dlc = 8,
+                Data = "01 02 03 04 05 06 07 08",
+                Signals = new ObservableCollection<CanSignal>()
+            };
+
+            LogEntries.Add(f1);
+            LogEntries.Add(f2);
+        }
+
+        private const int MaxEntries = 10000;
+
+        private void AddRandomFrameBatch(int count)
+        {
+            var list = new List<CanFrame>(count);
+            for (int i = 0; i < count; i++)
+            {
+                list.Add(GenerateRandomFrame());
             }
 
-            return new CollapsibleLogEntry
+            if (LogEntries.Count + list.Count > MaxEntries)
             {
-                Index = index++,
-                DateTime = DateTime.Now,
-                Message = string.Join(" ", Enumerable.Range(5, random.Next(10, 50))
-                                                     .Select(x => words[random.Next(0, maxword)])),
-                Contents = Enumerable.Range(5, random.Next(5, 10))
-                                     .Select(i => GetRandomEntry())
-                                     .ToList()
-            };
+                int removeCount = LogEntries.Count + list.Count - MaxEntries;
+                LogEntries.RemoveRange(0, removeCount);
+            }
+
+            LogEntries.AddRange(list);
         }
-        private bool AutoScroll = true;
-#pragma warning disable CS8602 // 解引用可能出现空引用。
+
+        private CanFrame GenerateRandomFrame()
+        {
+            var id = random.Next(0x100, 0x7FF).ToString("X");
+            var dataBytes = Enumerable.Range(0, 8).Select(x => random.Next(0, 256).ToString("X2"));
+            var frame = new CanFrame
+            {
+                Timestamp = Runtime.Elapsed.TotalSeconds,
+                Channel = 1,
+                Id = id,
+                FrameType = "standard",
+                FrameFormat = "data",
+                Name = "Rnd",
+                Dir = "Rx",
+                Dlc = 8,
+                Data = string.Join(" ", dataBytes),
+                Signals = new ObservableCollection<CanSignal>()
+            };
+            return frame;
+        }
+
+        private static readonly Stopwatch Runtime = Stopwatch.StartNew();
+
+        #region Utilities
+
+        private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T t) return t;
+                var result = FindVisualChild<T>(child);
+                if (result != null) return result;
+            }
+            return null;
+        }
+
+        private bool _autoScroll = true;
         private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            // User scroll event : set or unset autoscroll mode
+            var sv = sender as ScrollViewer ?? e.OriginalSource as ScrollViewer ?? e.Source as ScrollViewer;
+            if (sv == null) return;
+
             if (e.ExtentHeightChange == 0)
-            {   // Content unchanged : user scroll event
-
-                if ((e.Source as ScrollViewer).VerticalOffset == (e.Source as ScrollViewer).ScrollableHeight)
-                {   // Scroll bar is in bottom
-                    // Set autoscroll mode
-                    AutoScroll = true;
-                }
-                else
-                {   // Scroll bar isn't in bottom
-                    // Unset autoscroll mode
-                    AutoScroll = false;
-                }
-
+            {
+                _autoScroll = sv.VerticalOffset >= sv.ScrollableHeight - 1;
             }
-
-            // Content scroll event : autoscroll eventually
-            if (AutoScroll && e.ExtentHeightChange != 0)
-            {   // Content changed and autoscroll mode set
-                // Autoscroll
-                (e.Source as ScrollViewer).ScrollToVerticalOffset((e.Source as ScrollViewer).ExtentHeight);
+            else if (_autoScroll)
+            {
+                sv.ScrollToBottom();
             }
         }
+
+        #endregion
     }
-#pragma warning restore CS8602 // 解引用可能出现空引用。
-    public class LogEntry : PropertyChangedBase
+
+    // 数据模型：CAN 帧
+    public class CanFrame : PropertyChangedBase
     {
-        public DateTime DateTime { get; set; }
+        private double _timestamp;
+        public double Timestamp
+        {
+            get => _timestamp;
+            set { _timestamp = value; OnPropertyChanged(nameof(Timestamp)); }
+        }
 
-        public int Index { get; set; }
+        private int _channel;
+        public int Channel
+        {
+            get => _channel;
+            set { _channel = value; OnPropertyChanged(nameof(Channel)); }
+        }
 
-        public required string Message { get; set; }
+        private string _id = string.Empty;
+        public string Id
+        {
+            get => _id;
+            set { _id = value; OnPropertyChanged(nameof(Id)); }
+        }
+
+        private string _frameType = string.Empty;
+        public string FrameType
+        {
+            get => _frameType;
+            set { _frameType = value; OnPropertyChanged(nameof(FrameType)); }
+        }
+
+        private string _frameFormat = string.Empty;
+        public string FrameFormat
+        {
+            get => _frameFormat;
+            set { _frameFormat = value; OnPropertyChanged(nameof(FrameFormat)); }
+        }
+
+        private string _name = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set { _name = value; OnPropertyChanged(nameof(Name)); }
+        }
+
+        private string _dir = string.Empty;
+        public string Dir
+        {
+            get => _dir;
+            set { _dir = value; OnPropertyChanged(nameof(Dir)); }
+        }
+
+        private int _dlc;
+        public int Dlc
+        {
+            get => _dlc;
+            set { _dlc = value; OnPropertyChanged(nameof(Dlc)); }
+        }
+
+        private string _data = string.Empty;
+        public string Data
+        {
+            get => _data;
+            set { _data = value; OnPropertyChanged(nameof(Data)); }
+        }
+
+        private bool _isExpanded;
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            set
+            {
+                if (_isExpanded == value) return;
+                _isExpanded = value;
+                OnPropertyChanged(nameof(IsExpanded));
+            }
+        }
+
+        public ObservableCollection<CanSignal> Signals { get; set; } = new ObservableCollection<CanSignal>();
     }
 
-    public class CollapsibleLogEntry : LogEntry
+    // 数据模型：信号
+    public class CanSignal : PropertyChangedBase
     {
-        public required List<LogEntry> Contents { get; set; }
+        private string _name = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set { _name = value; OnPropertyChanged(nameof(Name)); }
+        }
+
+        private string _value = string.Empty;
+        public string Value
+        {
+            get => _value;
+            set { _value = value; OnPropertyChanged(nameof(Value)); }
+        }
+
+        private string _raw = string.Empty;
+        public string Raw
+        {
+            get => _raw;
+            set { _raw = value; OnPropertyChanged(nameof(Raw)); }
+        }
     }
+
+    // 基础：INotifyPropertyChanged
     public class PropertyChangedBase : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
         protected virtual void OnPropertyChanged(string propertyName)
         {
-            Application.Current.Dispatcher.BeginInvoke((Action)(() =>
-            {
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-            }));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

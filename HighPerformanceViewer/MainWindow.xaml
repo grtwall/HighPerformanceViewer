@@ -5,101 +5,144 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:HighPerformanceViewer"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="MainWindow" Height="600" Width="1000">
     <Window.Resources>
-        <Style TargetType="ItemsControl" x:Key="LogViewerStyle">
+        <!-- InnerItemsStyle：嵌套 ItemsControl 使用（无 ScrollViewer） -->
+        <Style TargetType="ItemsControl" x:Key="InnerItemsStyle">
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate>
-                        <ScrollViewer CanContentScroll="True">
-                            <ItemsPresenter/>
-                        </ScrollViewer>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ItemsPresenter/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-
             <Setter Property="ItemsPanel">
                 <Setter.Value>
                     <ItemsPanelTemplate>
-                        <VirtualizingStackPanel IsItemsHost="True"/>
+                        <VirtualizingStackPanel IsItemsHost="True"
+                                                VirtualizingStackPanel.IsVirtualizing="True"
+                                                VirtualizingStackPanel.VirtualizationMode="Standard"
+                                                VirtualizingStackPanel.ScrollUnit="Pixel"/>
                     </ItemsPanelTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <DataTemplate DataType="{x:Type local:LogEntry}">
-            <Grid IsSharedSizeScope="True">
+        <!-- 保留兼容键名：LogViewerStyle（继承 InnerItemsStyle），避免 XAML 找不到资源 -->
+        <Style TargetType="ItemsControl" x:Key="LogViewerStyle" BasedOn="{StaticResource InnerItemsStyle}"/>
+
+        <!-- 布尔到可见的转换器 -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- BooleanToSymbolConverter 作为 XAML 资源（用于 ToggleButton Content） -->
+        <local:BooleanToSymbolConverter x:Key="BooleanToSymbolConverter"/>
+
+        <!-- DataTemplate：单条信号 -->
+        <DataTemplate DataType="{x:Type local:CanSignal}">
+            <Grid Margin="8,0,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition SharedSizeGroup="Index" Width="Auto"/>
-                    <ColumnDefinition SharedSizeGroup="Date" Width="Auto"/>
+                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
-
-                <TextBlock Text="{Binding DateTime}" Grid.Column="0"
-                       FontWeight="Bold" Margin="5,0,5,0"/>
-
-                <TextBlock Text="{Binding Index}" Grid.Column="1"
-                       FontWeight="Bold" Margin="0,0,2,0" />
-
-                <TextBlock Text="{Binding Message}" Grid.Column="2"
-                       TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Name}" Grid.Column="0" FontWeight="Normal" />
+                <TextBlock Text="{Binding Value}" Grid.Column="1" Margin="8,0,8,0"/>
+                <TextBlock Text="{Binding Raw}" Grid.Column="2" Foreground="Gray"/>
             </Grid>
         </DataTemplate>
 
-        <DataTemplate DataType="{x:Type local:CollapsibleLogEntry}">
-            <Grid IsSharedSizeScope="True">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition SharedSizeGroup="Index" Width="Auto"/>
-                    <ColumnDefinition SharedSizeGroup="Date" Width="Auto"/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
-
+        <!-- DataTemplate：CAN 帧 -->
+        <DataTemplate DataType="{x:Type local:CanFrame}">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Text="{Binding DateTime}" Grid.Column="0"
-                       FontWeight="Bold" Margin="5,0,5,0"/>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/> <!-- Timestamp -->
+                        <ColumnDefinition Width="60"/>  <!-- Channel -->
+                        <ColumnDefinition Width="80"/>  <!-- ID -->
+                        <ColumnDefinition Width="100"/> <!-- FrameType -->
+                        <ColumnDefinition Width="100"/> <!-- FrameFormat -->
+                        <ColumnDefinition Width="150"/> <!-- Name -->
+                        <ColumnDefinition Width="60"/>  <!-- Dir -->
+                        <ColumnDefinition Width="60"/>  <!-- DLC -->
+                        <ColumnDefinition Width="*"/>   <!-- Data -->
+                        <ColumnDefinition Width="40"/>  <!-- Expander -->
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock Text="{Binding Index}" Grid.Column="1"
-                       FontWeight="Bold" Margin="0,0,2,0" />
+                    <TextBlock Text="{Binding Timestamp, StringFormat={}{0:F6}}" Grid.Column="0" Margin="4,2" />
+                    <TextBlock Text="{Binding Channel}" Grid.Column="1" Margin="4,2" />
+                    <TextBlock Text="{Binding Id}" Grid.Column="2" Margin="4,2" />
+                    <TextBlock Text="{Binding FrameType}" Grid.Column="3" Margin="4,2" />
+                    <TextBlock Text="{Binding FrameFormat}" Grid.Column="4" Margin="4,2" />
+                    <TextBlock Text="{Binding Name}" Grid.Column="5" Margin="4,2" />
+                    <TextBlock Text="{Binding Dir}" Grid.Column="6" Margin="4,2" />
+                    <TextBlock Text="{Binding Dlc}" Grid.Column="7" Margin="4,2" />
+                    <TextBlock Text="{Binding Data}" Grid.Column="8" Margin="4,2" TextWrapping="NoWrap" Foreground="Black"/>
 
-                <TextBlock Text="{Binding Message}" Grid.Column="2"
-                       TextWrapping="Wrap"/>
+                    <!-- Toggle 控件绑定到数据模型，Content 使用 XAML 资源转换器 -->
+                    <ToggleButton Grid.Column="9" Width="24" Height="20" Margin="4,0,4,0"
+                                  IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                  Content="{Binding IsExpanded, Converter={StaticResource BooleanToSymbolConverter}}"
+                                  ToolTip="Expand"/>
+                </Grid>
 
-                <ToggleButton x:Name="Expander" Grid.Row="1" Grid.Column="0"
-                          VerticalAlignment="Top" Content="+" HorizontalAlignment="Right"/>
-
-                <ItemsControl ItemsSource="{Binding Contents}" Style="{StaticResource LogViewerStyle}"
-                          Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
-                          x:Name="Contents" Visibility="Collapsed"/>
-
+                <!-- 子项（signals），通过 BoolToVis 控制可见性 -->
+                <ItemsControl ItemsSource="{Binding Signals}" Grid.Row="1" Style="{StaticResource InnerItemsStyle}"
+                              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                </ItemsControl>
             </Grid>
-            <DataTemplate.Triggers>
-                <Trigger SourceName="Expander" Property="IsChecked" Value="True">
-                    <Setter TargetName="Contents" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="Expander" Property="Content" Value="-"/>
-                </Trigger>
-            </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>
 
     <DockPanel>
-        <TextBlock Text="{Binding Count, StringFormat='{}{0} Items'}"
-               DockPanel.Dock="Top"/>
+        <!-- 列标题栏 -->
+        <Border Background="#EEE" Padding="6" DockPanel.Dock="Top">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="40"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Timestamp" Grid.Column="0" FontWeight="Bold"/>
+                <TextBlock Text="Ch" Grid.Column="1" FontWeight="Bold"/>
+                <TextBlock Text="ID" Grid.Column="2" FontWeight="Bold"/>
+                <TextBlock Text="FrameType" Grid.Column="3" FontWeight="Bold"/>
+                <TextBlock Text="FrameFormat" Grid.Column="4" FontWeight="Bold"/>
+                <TextBlock Text="Name" Grid.Column="5" FontWeight="Bold"/>
+                <TextBlock Text="Dir" Grid.Column="6" FontWeight="Bold"/>
+                <TextBlock Text="DLC" Grid.Column="7" FontWeight="Bold"/>
+                <TextBlock Text="Data" Grid.Column="8" FontWeight="Bold"/>
+            </Grid>
+        </Border>
 
-        <ItemsControl ItemsSource="{Binding}" Style="{StaticResource LogViewerStyle}">
+        <!-- 顶层 ItemsControl（带 ScrollViewer） -->
+        <ItemsControl x:Name="RootItemsControl" ItemsSource="{Binding}"
+                      VirtualizingStackPanel.IsVirtualizing="True"
+                      VirtualizingStackPanel.VirtualizationMode="Standard">
             <ItemsControl.Template>
-                <ControlTemplate>
-                    <ScrollViewer CanContentScroll="True" ScrollChanged="ScrollViewer_ScrollChanged">
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer CanContentScroll="True">
                         <ItemsPresenter/>
                     </ScrollViewer>
                 </ControlTemplate>
             </ItemsControl.Template>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <VirtualizingStackPanel IsItemsHost="True"/>
+                    <VirtualizingStackPanel IsItemsHost="True"
+                                            VirtualizingStackPanel.IsVirtualizing="True"
+                                            VirtualizingStackPanel.VirtualizationMode="Standard"
+                                            VirtualizingStackPanel.ScrollUnit="Pixel"/>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
