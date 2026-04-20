@@ -13,9 +13,6 @@ using System.Windows.Shapes;
 
 namespace HighPerformanceViewer
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
         private string TestData = "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum";
@@ -42,6 +39,7 @@ namespace HighPerformanceViewer
         }
 
         private System.Threading.Timer Timer;
+        private readonly object randomLock = new object();
         private System.Random random;
         private void AddRandomEntry()
         {
@@ -50,14 +48,30 @@ namespace HighPerformanceViewer
 
         private LogEntry GetRandomEntry()
         {
-            if (random.Next(1, 10) > 1)
+            int next1, next2, next3, next4, next5;
+            lock (randomLock)
+            {
+                next1 = random.Next(1, 10);
+                next2 = random.Next(10, 50);
+                next3 = random.Next(0, maxword);
+                next4 = random.Next(10, 50);
+                next5 = random.Next(5, 10);
+            }
+
+            if (next1 > 1)
             {
                 return new LogEntry
                 {
                     Index = index++,
                     DateTime = DateTime.Now,
-                    Message = string.Join(" ", Enumerable.Range(5, random.Next(10, 50))
-                                                         .Select(x => words[random.Next(0, maxword)])),
+                    Message = string.Join(" ", Enumerable.Range(5, next2)
+                                                         .Select(x =>
+                                                         {
+                                                             lock (randomLock)
+                                                             {
+                                                                 return words[random.Next(0, maxword)];
+                                                             }
+                                                         })),
                 };
             }
 
@@ -65,43 +79,20 @@ namespace HighPerformanceViewer
             {
                 Index = index++,
                 DateTime = DateTime.Now,
-                Message = string.Join(" ", Enumerable.Range(5, random.Next(10, 50))
-                                                     .Select(x => words[random.Next(0, maxword)])),
-                Contents = Enumerable.Range(5, random.Next(5, 10))
+                Message = string.Join(" ", Enumerable.Range(5, next4)
+                                                     .Select(x =>
+                                                     {
+                                                         lock (randomLock)
+                                                         {
+                                                             return words[random.Next(0, maxword)];
+                                                         }
+                                                     })),
+                Contents = Enumerable.Range(5, next5)
                                      .Select(i => GetRandomEntry())
                                      .ToList()
             };
         }
-        private bool AutoScroll = true;
-#pragma warning disable CS8602 // 解引用可能出现空引用。
-        private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
-        {
-            // User scroll event : set or unset autoscroll mode
-            if (e.ExtentHeightChange == 0)
-            {   // Content unchanged : user scroll event
-
-                if ((e.Source as ScrollViewer).VerticalOffset == (e.Source as ScrollViewer).ScrollableHeight)
-                {   // Scroll bar is in bottom
-                    // Set autoscroll mode
-                    AutoScroll = true;
-                }
-                else
-                {   // Scroll bar isn't in bottom
-                    // Unset autoscroll mode
-                    AutoScroll = false;
-                }
-
-            }
-
-            // Content scroll event : autoscroll eventually
-            if (AutoScroll && e.ExtentHeightChange != 0)
-            {   // Content changed and autoscroll mode set
-                // Autoscroll
-                (e.Source as ScrollViewer).ScrollToVerticalOffset((e.Source as ScrollViewer).ExtentHeight);
-            }
-        }
     }
-#pragma warning restore CS8602 // 解引用可能出现空引用。
     public class LogEntry : PropertyChangedBase
     {
         public DateTime DateTime { get; set; }
