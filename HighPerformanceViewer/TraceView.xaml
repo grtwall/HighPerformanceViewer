@@ -1,4 +1,4 @@
-<UserControl x:Class="HighPerformanceViewer.TraceView"
+﻿<UserControl x:Class="HighPerformanceViewer.TraceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -7,25 +7,6 @@
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="1000">
     <UserControl.Resources>
-        <Style TargetType="ItemsControl" x:Key="TraceViewStyle">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate>
-                        <ScrollViewer CanContentScroll="True">
-                            <ItemsPresenter/>
-                        </ScrollViewer>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="ItemsPanel">
-                <Setter.Value>
-                    <ItemsPanelTemplate>
-                        <VirtualizingStackPanel IsItemsHost="True" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"/>
-                    </ItemsPanelTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <DataTemplate DataType="{x:Type local:CANSignal}">
             <Grid Margin="24,0,4,0">
                 <Grid.ColumnDefinitions>
@@ -33,45 +14,56 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Name}" Grid.Column="0" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Value}" Grid.Column="1" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Raw}" Grid.Column="2" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name, Mode=OneTime}" Grid.Column="0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Value, Mode=OneTime}" Grid.Column="1" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Raw, Mode=OneTime}" Grid.Column="2" VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type local:CANFrame}">
-            <Grid IsSharedSizeScope="True">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="120" SharedSizeGroup="Timestamp"/>
-                    <ColumnDefinition Width="60" SharedSizeGroup="Channel"/>
-                    <ColumnDefinition Width="80" SharedSizeGroup="Id"/>
-                    <ColumnDefinition Width="80" SharedSizeGroup="FrameType"/>
-                    <ColumnDefinition Width="90" SharedSizeGroup="FrameFormat"/>
-                    <ColumnDefinition Width="140" SharedSizeGroup="Name"/>
-                    <ColumnDefinition Width="50" SharedSizeGroup="Dir"/>
-                    <ColumnDefinition Width="50" SharedSizeGroup="Dlc"/>
-                    <ColumnDefinition/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="50"/>
+                    <ColumnDefinition Width="50"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-
-                <ToggleButton x:Name="Expander" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Width="16" Height="16" Content="+"/>
-
-                <TextBlock Text="{Binding Timestamp, StringFormat={}{0:F6}}" Grid.Column="1" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Channel}" Grid.Column="2" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Id}" Grid.Column="3" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding FrameType}" Grid.Column="4" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding FrameFormat}" Grid.Column="5" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Name}" Grid.Column="6" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Dir}" Grid.Column="7" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Dlc}" Grid.Column="8" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Data}" Grid.Column="9" VerticalAlignment="Center" Margin="6,0" TextWrapping="NoWrap"/>
-
-                <ItemsControl x:Name="SignalsControl" ItemsSource="{Binding Signals}" Style="{StaticResource TraceViewStyle}" Grid.Column="1" Grid.ColumnSpan="9" Grid.Row="1" Visibility="Collapsed"/>
-
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
+
+                <ToggleButton x:Name="Expander" Grid.Column="0" 
+                              VerticalAlignment="Center" HorizontalAlignment="Center" 
+                              Width="16" Height="16" Content="+"/>
+
+                <TextBlock Text="{Binding Timestamp, StringFormat={}{0:F6}, Mode=OneTime}" 
+                           Grid.Column="1" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Channel, Mode=OneTime}" Grid.Column="2" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Id, Mode=OneTime}" Grid.Column="3" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding FrameType, Mode=OneTime}" Grid.Column="4" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding FrameFormat, Mode=OneTime}" Grid.Column="5" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Name, Mode=OneTime}" Grid.Column="6" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Dir, Mode=OneTime}" Grid.Column="7" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Dlc, Mode=OneTime}" Grid.Column="8" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Data, Mode=OneTime}" Grid.Column="9" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
+
+                <ItemsControl x:Name="SignalsControl" 
+                              ItemsSource="{Binding Signals, Mode=OneTime}" 
+                              Grid.Column="1" Grid.ColumnSpan="9" Grid.Row="1" 
+                              Visibility="Collapsed">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel IsItemsHost="True"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
             </Grid>
 
             <DataTemplate.Triggers>
@@ -86,7 +78,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <Border Background="#FFEEEEEE" Padding="6" Grid.Row="0">
@@ -101,7 +93,7 @@
                     <ColumnDefinition Width="140"/>
                     <ColumnDefinition Width="50"/>
                     <ColumnDefinition Width="50"/>
-                    <ColumnDefinition/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="1" Text="Timestamp"/>
                 <TextBlock Grid.Column="2" Text="Channel"/>
@@ -115,17 +107,21 @@
             </Grid>
         </Border>
 
-        <ItemsControl ItemsSource="{Binding}" Style="{StaticResource TraceViewStyle}" Grid.Row="1">
+        <ItemsControl ItemsSource="{Binding}" Grid.Row="1"
+                      VirtualizingStackPanel.IsVirtualizing="True"
+                      VirtualizingStackPanel.VirtualizationMode="Recycling">
             <ItemsControl.Template>
                 <ControlTemplate>
-                    <ScrollViewer CanContentScroll="True" ScrollChanged="ScrollViewer_ScrollChanged" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer CanContentScroll="True" 
+                                  ScrollChanged="ScrollViewer_ScrollChanged" 
+                                  VerticalScrollBarVisibility="Auto">
                         <ItemsPresenter/>
                     </ScrollViewer>
                 </ControlTemplate>
             </ItemsControl.Template>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <VirtualizingStackPanel IsItemsHost="True" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"/>
+                    <VirtualizingStackPanel IsItemsHost="True" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
