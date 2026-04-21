@@ -5,11 +5,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:HighPerformanceViewer"
              mc:Ignorable="d"
-             d:DesignHeight="450"
-        d:DesignWidth="800">
+             d:DesignHeight="450" d:DesignWidth="1000">
     <UserControl.Resources>
-        <Style TargetType="ItemsControl"
-                x:Key="TraceViewStyle">
+        <Style TargetType="ItemsControl" x:Key="TraceViewStyle">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate>
@@ -19,116 +17,115 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-
             <Setter Property="ItemsPanel">
                 <Setter.Value>
                     <ItemsPanelTemplate>
-                        <VirtualizingStackPanel IsItemsHost="True"/>
+                        <VirtualizingStackPanel IsItemsHost="True" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"/>
                     </ItemsPanelTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <DataTemplate DataType="{x:Type local:LogEntry}">
-            <Grid IsSharedSizeScope="True">
+        <DataTemplate DataType="{x:Type local:CANSignal}">
+            <Grid Margin="24,0,4,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition SharedSizeGroup="Index"
-                            Width="Auto"/>
-                    <ColumnDefinition SharedSizeGroup="Date"
-                            Width="Auto"/>
-                    <ColumnDefinition/>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-
-                <TextBlock Text="{Binding DateTime}"
-                        Grid.Column="0"
-                           FontWeight="Bold"
-                        Margin="5,0,5,0"/>
-
-                <TextBlock Text="{Binding Index}"
-                        Grid.Column="1"
-                           FontWeight="Bold"
-                        Margin="0,0,2,0"/>
-
-                <TextBlock Text="{Binding Message}"
-                        Grid.Column="2"
-                           TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Name}" Grid.Column="0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Value}" Grid.Column="1" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Raw}" Grid.Column="2" VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
 
-        <DataTemplate DataType="{x:Type local:CollapsibleLogEntry}">
+        <DataTemplate DataType="{x:Type local:CANFrame}">
             <Grid IsSharedSizeScope="True">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition SharedSizeGroup="Index"
-                            Width="Auto"/>
-                    <ColumnDefinition SharedSizeGroup="Date"
-                            Width="Auto"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="120" SharedSizeGroup="Timestamp"/>
+                    <ColumnDefinition Width="60" SharedSizeGroup="Channel"/>
+                    <ColumnDefinition Width="80" SharedSizeGroup="Id"/>
+                    <ColumnDefinition Width="80" SharedSizeGroup="FrameType"/>
+                    <ColumnDefinition Width="90" SharedSizeGroup="FrameFormat"/>
+                    <ColumnDefinition Width="140" SharedSizeGroup="Name"/>
+                    <ColumnDefinition Width="50" SharedSizeGroup="Dir"/>
+                    <ColumnDefinition Width="50" SharedSizeGroup="Dlc"/>
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
+
+                <ToggleButton x:Name="Expander" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Width="16" Height="16" Content="+"/>
+
+                <TextBlock Text="{Binding Timestamp, StringFormat={}{0:F6}}" Grid.Column="1" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Channel}" Grid.Column="2" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Id}" Grid.Column="3" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding FrameType}" Grid.Column="4" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding FrameFormat}" Grid.Column="5" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Name}" Grid.Column="6" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Dir}" Grid.Column="7" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Dlc}" Grid.Column="8" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Data}" Grid.Column="9" VerticalAlignment="Center" Margin="6,0" TextWrapping="NoWrap"/>
+
+                <ItemsControl x:Name="SignalsControl" ItemsSource="{Binding Signals}" Style="{StaticResource TraceViewStyle}" Grid.Column="1" Grid.ColumnSpan="9" Grid.Row="1" Visibility="Collapsed"/>
 
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition/>
                 </Grid.RowDefinitions>
-
-                <TextBlock Text="{Binding DateTime}"
-                        Grid.Column="0"
-                           FontWeight="Bold"
-                        Margin="5,0,5,0"/>
-
-                <TextBlock Text="{Binding Index}"
-                        Grid.Column="1"
-                           FontWeight="Bold"
-                        Margin="0,0,2,0"/>
-
-                <TextBlock Text="{Binding Message}"
-                        Grid.Column="2"
-                           TextWrapping="Wrap"/>
-
-                <ToggleButton x:Name="Expander"
-                        Grid.Row="1"
-                        Grid.Column="0"
-                              VerticalAlignment="Top"
-                        Content="+"
-                        HorizontalAlignment="Right"/>
-
-                <ItemsControl ItemsSource="{Binding Contents}"
-                        Style="{StaticResource TraceViewStyle}"
-                              Grid.Row="1"
-                        Grid.Column="1"
-                        Grid.ColumnSpan="2"
-                              x:Name="Contents"
-                        Visibility="Collapsed"/>
-
             </Grid>
+
             <DataTemplate.Triggers>
-                <Trigger SourceName="Expander"
-                        Property="IsChecked"
-                        Value="True">
-                    <Setter TargetName="Contents"
-                            Property="Visibility"
-                            Value="Visible"/>
-                    <Setter TargetName="Expander"
-                            Property="Content"
-                            Value="-"/>
+                <Trigger SourceName="Expander" Property="IsChecked" Value="True">
+                    <Setter TargetName="SignalsControl" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Expander" Property="Content" Value="-"/>
                 </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
-        <ItemsControl ItemsSource="{Binding}"
-                Style="{StaticResource TraceViewStyle}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+
+        <Border Background="#FFEEEEEE" Padding="6" Grid.Row="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="50"/>
+                    <ColumnDefinition Width="50"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Text="Timestamp"/>
+                <TextBlock Grid.Column="2" Text="Channel"/>
+                <TextBlock Grid.Column="3" Text="ID"/>
+                <TextBlock Grid.Column="4" Text="FrameType"/>
+                <TextBlock Grid.Column="5" Text="FrameFormat"/>
+                <TextBlock Grid.Column="6" Text="Name"/>
+                <TextBlock Grid.Column="7" Text="Dir"/>
+                <TextBlock Grid.Column="8" Text="DLC"/>
+                <TextBlock Grid.Column="9" Text="Data"/>
+            </Grid>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding}" Style="{StaticResource TraceViewStyle}" Grid.Row="1">
             <ItemsControl.Template>
                 <ControlTemplate>
-                    <ScrollViewer CanContentScroll="True"
-                            ScrollChanged="ScrollViewer_ScrollChanged">
+                    <ScrollViewer CanContentScroll="True" ScrollChanged="ScrollViewer_ScrollChanged" VerticalScrollBarVisibility="Auto">
                         <ItemsPresenter/>
                     </ScrollViewer>
                 </ControlTemplate>
             </ItemsControl.Template>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <VirtualizingStackPanel IsItemsHost="True"/>
+                    <VirtualizingStackPanel IsItemsHost="True" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"/>
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
         </ItemsControl>
