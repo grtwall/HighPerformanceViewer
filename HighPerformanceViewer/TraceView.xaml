@@ -14,25 +14,25 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Name, Mode=OneTime}" Grid.Column="0" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Value, Mode=OneTime}" Grid.Column="1" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Raw, Mode=OneTime}" Grid.Column="2" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name, Mode=OneTime}" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Value, Mode=OneTime}" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Raw, Mode=OneTime}" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type local:CANFrame}">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="120"/>
-                    <ColumnDefinition Width="60"/>
-                    <ColumnDefinition Width="80"/>
-                    <ColumnDefinition Width="80"/>
-                    <ColumnDefinition Width="90"/>
-                    <ColumnDefinition Width="140"/>
-                    <ColumnDefinition Width="50"/>
-                    <ColumnDefinition Width="50"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto" MinWidth="20" SharedSizeGroup="Col0"/>
+                    <ColumnDefinition Width="Auto" MinWidth="120" SharedSizeGroup="Col1"/>
+                    <ColumnDefinition Width="Auto" MinWidth="60" SharedSizeGroup="Col2"/>
+                    <ColumnDefinition Width="Auto" MinWidth="80" SharedSizeGroup="Col3"/>
+                    <ColumnDefinition Width="Auto" MinWidth="80" SharedSizeGroup="Col4"/>
+                    <ColumnDefinition Width="Auto" MinWidth="90" SharedSizeGroup="Col5"/>
+                    <ColumnDefinition Width="Auto" MinWidth="140" SharedSizeGroup="Col6"/>
+                    <ColumnDefinition Width="Auto" MinWidth="50" SharedSizeGroup="Col7"/>
+                    <ColumnDefinition Width="Auto" MinWidth="50" SharedSizeGroup="Col8"/>
+                    <ColumnDefinition Width="*" MinWidth="100" SharedSizeGroup="Col9"/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -44,15 +44,15 @@
                               Width="16" Height="16" Content="+"/>
 
                 <TextBlock Text="{Binding Timestamp, StringFormat={}{0:F6}, Mode=OneTime}" 
-                           Grid.Column="1" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Channel, Mode=OneTime}" Grid.Column="2" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Id, Mode=OneTime}" Grid.Column="3" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding FrameType, Mode=OneTime}" Grid.Column="4" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding FrameFormat, Mode=OneTime}" Grid.Column="5" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Name, Mode=OneTime}" Grid.Column="6" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Dir, Mode=OneTime}" Grid.Column="7" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Dlc, Mode=OneTime}" Grid.Column="8" VerticalAlignment="Center" Margin="4,0"/>
-                <TextBlock Text="{Binding Data, Mode=OneTime}" Grid.Column="9" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
+                           Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Channel, Mode=OneTime}" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Id, Mode=OneTime}" Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding FrameType, Mode=OneTime}" Grid.Column="4" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding FrameFormat, Mode=OneTime}" Grid.Column="5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Name, Mode=OneTime}" Grid.Column="6" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Dir, Mode=OneTime}" Grid.Column="7" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Dlc, Mode=OneTime}" Grid.Column="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Text="{Binding Data, Mode=OneTime}" Grid.Column="9" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
 
                 <ItemsControl x:Name="SignalsControl" 
                               ItemsSource="{Binding Signals, Mode=OneTime}" 
@@ -75,7 +75,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid>
+    <Grid Grid.IsSharedSizeScope="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -84,26 +84,36 @@
         <Border Background="#FFEEEEEE" Padding="6" Grid.Row="0">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="120"/>
-                    <ColumnDefinition Width="60"/>
-                    <ColumnDefinition Width="80"/>
-                    <ColumnDefinition Width="80"/>
-                    <ColumnDefinition Width="90"/>
-                    <ColumnDefinition Width="140"/>
-                    <ColumnDefinition Width="50"/>
-                    <ColumnDefinition Width="50"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto" MinWidth="20" SharedSizeGroup="Col0"/>
+                    <ColumnDefinition Width="Auto" MinWidth="120" SharedSizeGroup="Col1"/>
+                    <ColumnDefinition Width="Auto" MinWidth="60" SharedSizeGroup="Col2"/>
+                    <ColumnDefinition Width="Auto" MinWidth="80" SharedSizeGroup="Col3"/>
+                    <ColumnDefinition Width="Auto" MinWidth="80" SharedSizeGroup="Col4"/>
+                    <ColumnDefinition Width="Auto" MinWidth="90" SharedSizeGroup="Col5"/>
+                    <ColumnDefinition Width="Auto" MinWidth="140" SharedSizeGroup="Col6"/>
+                    <ColumnDefinition Width="Auto" MinWidth="50" SharedSizeGroup="Col7"/>
+                    <ColumnDefinition Width="Auto" MinWidth="50" SharedSizeGroup="Col8"/>
+                    <ColumnDefinition Width="*" MinWidth="100" SharedSizeGroup="Col9"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Timestamp"/>
-                <TextBlock Grid.Column="2" Text="Channel"/>
-                <TextBlock Grid.Column="3" Text="ID"/>
-                <TextBlock Grid.Column="4" Text="FrameType"/>
-                <TextBlock Grid.Column="5" Text="FrameFormat"/>
-                <TextBlock Grid.Column="6" Text="Name"/>
-                <TextBlock Grid.Column="7" Text="Dir"/>
-                <TextBlock Grid.Column="8" Text="DLC"/>
-                <TextBlock Grid.Column="9" Text="Data"/>
+                <TextBlock Grid.Column="1" Text="Timestamp" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="Channel" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="ID" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="4" Text="FrameType" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="5" Text="FrameFormat" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="6" Text="Name" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="7" Text="Dir" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="8" Text="DLC" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="9" Text="Data" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <GridSplitter Grid.Column="0" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="2" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="3" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="4" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="5" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="6" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="7" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
+                <GridSplitter Grid.Column="8" Width="4" HorizontalAlignment="Right" Background="Transparent"/>
             </Grid>
         </Border>
 
